@@ -15,6 +15,7 @@ export function AddressesPage() {
   const [editing, setEditing] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Address | null>(null);
 
@@ -23,7 +24,16 @@ export function AddressesPage() {
   }
 
   useEffect(() => {
-    load().catch((err: unknown) => setError(explain(err)));
+    let cancelled = false;
+    setInitialLoading(true);
+    load()
+      .catch((err: unknown) => {
+        if (!cancelled) setError(explain(err));
+      })
+      .finally(() => {
+        if (!cancelled) setInitialLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   function valid() {
@@ -68,6 +78,7 @@ export function AddressesPage() {
       setPendingDelete(null);
       await load();
     } catch (err) {
+      setPendingDelete(null);
       setError(explain(err));
     } finally {
       setLoading(false);
@@ -103,7 +114,8 @@ export function AddressesPage() {
               </div>
             </li>
           ))}
-          {addresses.length === 0 ? <li className="text-sm text-secondary">No saved addresses yet.</li> : null}
+          {initialLoading ? <li className="text-sm text-secondary">Loading addresses…</li> : null}
+          {!initialLoading && addresses.length === 0 ? <li className="text-sm text-secondary">No saved addresses yet.</li> : null}
         </ul>
         <form className="h-fit space-y-3 rounded-2xl bg-white p-5 shadow-card ring-1 ring-line/70" onSubmit={(event) => void submit(event)}>
           <h2 className="text-lg font-bold">{editing ? 'Edit address' : 'New address'}</h2>
@@ -119,7 +131,7 @@ export function AddressesPage() {
           {editing ? <button type="button" className="ml-3 text-sm font-semibold text-secondary" onClick={() => { setEditing(null); setDraft(blank); }}>Cancel</button> : null}
         </form>
       </div>
-      <ConfirmDialog open={!!pendingDelete} title="Delete address?" message="This removes the address from your account." confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => setPendingDelete(null)} />
+      <ConfirmDialog open={!!pendingDelete} title="Delete address?" message="This removes the address from your account." confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => { if (!loading) setPendingDelete(null); }} />
     </section>
   );
 }

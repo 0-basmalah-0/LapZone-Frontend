@@ -243,6 +243,13 @@ export function parseCartLine(value: unknown, local = false): CartLine | null {
   const unitPrice = variant ? firstNum(variant, ['price']) || parsedProduct?.price || firstNum(record, ['unitPrice', 'price']) : parsedProduct?.price || firstNum(record, ['unitPrice', 'price']);
   const cartItemId = firstNum(record, ['cartItemId', 'cartItemID', 'id']);
   const variantId = firstNum(record, ['productVariantID', 'productVariantId']) || (variant ? firstNum(variant, ['productVariantID', 'productVariantId', 'id']) : 0);
+  const hasVariantStock = variant && (
+    (variant.stockQuantity !== undefined && variant.stockQuantity !== null)
+    || (variant.stock !== undefined && variant.stock !== null)
+  );
+  const stock = hasVariantStock
+    ? firstNum(variant, ['stockQuantity', 'stock'])
+    : (parsedProduct ? parsedProduct.stockQuantity : null);
   return {
     key: local ? `local-${productId}-${variantId || 0}` : `server-${cartItemId || productId}`,
     cartItemId: cartItemId || null,
@@ -254,7 +261,7 @@ export function parseCartLine(value: unknown, local = false): CartLine | null {
     specs: [parsedProduct?.processor, parsedProduct?.ram, parsedProduct?.storage, variantLabel(record)].filter(Boolean).join(' · '),
     unitPrice,
     image: parsedProduct?.mainImage ?? null,
-    stock: parsedProduct ? parsedProduct.stockQuantity : null,
+    stock,
     local,
   };
 }

@@ -71,7 +71,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <section className="page-wrap grid items-start gap-8 py-10 lg:grid-cols-[1fr_28rem]">
       <div className="hidden rounded-3xl bg-navy p-10 text-white lg:block">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/60">LapZone account</p>
-        <h1 className="mt-3 text-4xl font-extrabold">Save your cart, addresses and orders.</h1>
+        <h1 className="mt-3 text-4xl font-extrabold text-white">Save your cart, addresses and orders.</h1>
         <p className="mt-4 max-w-md text-white/75">Sign in to check out, track an order, or open the staff area when your role is admin.</p>
       </div>
       <div className="rounded-3xl bg-white p-6 shadow-card ring-1 ring-line/70 sm:p-8">

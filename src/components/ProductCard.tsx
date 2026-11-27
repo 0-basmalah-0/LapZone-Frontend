@@ -26,6 +26,7 @@ export function ProductCard({ product, brandName }: { product: ProductListItem; 
         specs: specLine(product),
         unitPrice: product.price,
         image: product.mainImage,
+        stock: product.stockQuantity,
       });
       toast.push(`${product.productName} added to cart.`, 'success');
     } catch (error) {
@@ -63,6 +64,7 @@ export function ProductCard({ product, brandName }: { product: ProductListItem; 
         <div className="mt-3 flex items-center justify-between gap-2">
           <button
             type="button"
+            aria-pressed={compared}
             className={`text-xs font-semibold ${compared ? 'text-primary' : 'text-muted hover:text-primary'}`}
             onClick={() => {
               const before = saved.compare.length;

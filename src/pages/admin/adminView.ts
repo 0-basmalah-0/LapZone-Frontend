@@ -1,3 +1,4 @@
+import { formatMoney, humanize } from '@/utils/format';
 import { asRecord, listFrom, num, parseProduct, text } from '@/utils/parse';
 
 export function createdProductId(data: unknown): number | null {
@@ -74,12 +75,80 @@ export function pageCount(data: unknown, itemCount: number, pageSize: number): n
 
 export const ORDER_STATUSES = ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'] as const;
 
+const STAT_LABELS: Record<string, string> = {
+  totalrevenue: 'Total revenue',
+  revenue: 'Revenue',
+  monthlyrevenue: 'Monthly revenue',
+  revenuethismonth: 'Revenue this month',
+  dailyrevenue: 'Daily revenue',
+  todayrevenue: "Today's revenue",
+  totalsales: 'Total sales',
+  salesamount: 'Sales amount',
+  averageordervalue: 'Average order value',
+  avgordervalue: 'Average order value',
+  aov: 'Average order value',
+  totalorders: 'Total orders',
+  orderscount: 'Total orders',
+  ordercount: 'Total orders',
+  pendingorders: 'Pending orders',
+  pendingorderscount: 'Pending orders',
+  confirmedorders: 'Confirmed orders',
+  packedorders: 'Packed orders',
+  shippedorders: 'Shipped orders',
+  deliveredorders: 'Delivered orders',
+  cancelledorders: 'Cancelled orders',
+  canceledorders: 'Cancelled orders',
+  totalproducts: 'Total products',
+  productscount: 'Total products',
+  productcount: 'Total products',
+  lowstockcount: 'Low-stock products',
+  lowstockproducts: 'Low-stock products',
+  lowstockproductscount: 'Low-stock products',
+  outofstockcount: 'Out-of-stock products',
+  outofstockproducts: 'Out-of-stock products',
+  totalcustomers: 'Total customers',
+  customerscount: 'Total customers',
+  customercount: 'Total customers',
+  totalusers: 'Total customers',
+  totalbrands: 'Total brands',
+  brandscount: 'Total brands',
+  totalcategories: 'Total categories',
+  categoriescount: 'Total categories',
+  activecoupons: 'Active coupons',
+  totalcoupons: 'Total coupons',
+};
+
+function isCurrencyStat(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (/(count|qty|quantity|orders|products|customers|users|items|stock|brands|categories|coupons|reviews|rate|percent|percentage|ratio)/.test(lower)
+    && !/(revenue|amount|value|income|profit|earnings|spend|refund)/.test(lower)) {
+    return false;
+  }
+  return /(revenue|amount|income|profit|earnings|avgordervalue|averageordervalue|ordervalue|aov|subtotal|totalspend|refundedamount)/.test(lower)
+    || (lower.includes('sales') && !lower.includes('count'));
+}
+
+function formatStatLabel(key: string): string {
+  const normalized = key.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return STAT_LABELS[normalized] ?? humanize(key);
+}
+
+function formatStatValue(key: string, value: number | string | boolean): string {
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return '—';
+    if (isCurrencyStat(key)) return formatMoney(value);
+    return value.toLocaleString('en-EG');
+  }
+  return value;
+}
+
 export function statCards(data: unknown): { label: string; value: string }[] {
   const record = asRecord(data);
   if (!record) return [];
   return Object.entries(record).flatMap(([key, value]) => {
     if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
-      return [{ label: key.replace(/([a-z])([A-Z])/g, '$1 $2'), value: String(value) }];
+      return [{ label: formatStatLabel(key), value: formatStatValue(key, value) }];
     }
     return [];
   });

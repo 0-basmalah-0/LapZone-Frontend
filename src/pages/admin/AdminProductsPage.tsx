@@ -19,6 +19,11 @@ export function AdminProductsPage() {
   const [pending, setPending] = useState<ProductListItem | null>(null);
   const [loading, setLoading] = useState(false);
 
+  function computeTotalPages(parsed: ReturnType<typeof parseProductPage>): number {
+    const size = parsed.pageSize || 10;
+    return Math.max(1, parsed.totalPages || 1, Math.ceil((parsed.totalCount || parsed.products.length) / size));
+  }
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -26,8 +31,7 @@ export function AdminProductsPage() {
       if (cancelled) return;
       const parsed = parseProductPage(data);
       setProducts(parsed.products);
-      const size = parsed.pageSize || 10;
-      setTotalPages(Math.max(parsed.totalPages || 1, Math.ceil((parsed.totalCount || parsed.products.length) / size)));
+      setTotalPages(computeTotalPages(parsed));
       setError('');
     }).catch((err: unknown) => {
       if (!cancelled) setError(explain(err));
@@ -40,12 +44,21 @@ export function AdminProductsPage() {
   async function remove() {
     if (!pending) return;
     setLoading(true);
+    setError('');
     try {
       await deleteProduct(pending.productId);
       setPending(null);
       const data = await getAdminProducts(query, page, 10);
-      setProducts(parseProductPage(data).products);
+      const parsed = parseProductPage(data);
+      const nextTotalPages = computeTotalPages(parsed);
+      setTotalPages(nextTotalPages);
+      if (parsed.products.length === 0 && page > 1) {
+        setPage(Math.max(1, Math.min(page - 1, nextTotalPages)));
+        return;
+      }
+      setProducts(parsed.products);
     } catch (err) {
+      setPending(null);
       setError(explain(err));
     } finally {
       setLoading(false);
@@ -79,9 +92,10 @@ export function AdminProductsPage() {
             ))}
           </tbody>
         </table>
+        {!loading && products.length === 0 ? <p className="p-4 text-sm text-secondary">No products matched this search.</p> : null}
       </div>
       <div className="mt-4"><Pagination page={page} totalPages={totalPages} onPage={setPage} /></div>
-      <ConfirmDialog open={!!pending} title="Delete product?" message={pending ? `Delete ${pending.productName}? The server may reject a product that is still in use.` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => setPending(null)} />
+      <ConfirmDialog open={!!pending} title="Delete product?" message={pending ? `Delete ${pending.productName}? The server may reject a product that is still in use.` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => { if (!loading) setPending(null); }} />
     </section>
   );
 }

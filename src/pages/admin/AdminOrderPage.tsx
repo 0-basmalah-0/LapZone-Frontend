@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Alert, Badge, Button, PageHeader, SelectField, TextField } from '@/components/ui';
+import { Alert, Badge, Button, EmptyState, PageHeader, SelectField, TextField } from '@/components/ui';
 import { useTitle } from '@/hooks/useTitle';
 import { confirmRefund, getAdminOrders, getOrderHistory, updateOrderStatus } from '@/services/admin';
 import { getOrder } from '@/services/commerce';
@@ -31,7 +31,8 @@ export function AdminOrderPage() {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [refundBusy, setRefundBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   function applyOrder(nextOrder: Order) {
@@ -75,8 +76,16 @@ export function AdminOrderPage() {
   }
 
   useEffect(() => {
-    if (!Number.isFinite(orderId)) return;
+    if (!Number.isFinite(orderId)) {
+      setLoaded(true);
+      return;
+    }
     let cancelled = false;
+    setLoaded(false);
+    setOrder(null);
+    setHistory([]);
+    setError('');
+    setNotice('');
     load().catch((err: unknown) => {
       if (!cancelled) setError(explain(err));
     }).finally(() => {
@@ -87,7 +96,8 @@ export function AdminOrderPage() {
 
   async function saveStatus(event: React.FormEvent) {
     event.preventDefault();
-    setLoading(true);
+    if (statusBusy) return;
+    setStatusBusy(true);
     setError('');
     setNotice('');
     try {
@@ -97,17 +107,18 @@ export function AdminOrderPage() {
     } catch (err) {
       setError(explain(err));
     } finally {
-      setLoading(false);
+      setStatusBusy(false);
     }
   }
 
   async function refund(event: React.FormEvent) {
     event.preventDefault();
+    if (refundBusy) return;
     if (reference.trim().length < 5 || reason.trim().length < 5) {
       setError('A refund needs a reference and a reason of at least 5 characters.');
       return;
     }
-    setLoading(true);
+    setRefundBusy(true);
     setError('');
     setNotice('');
     try {
@@ -119,7 +130,7 @@ export function AdminOrderPage() {
     } catch (err) {
       setError(explain(err));
     } finally {
-      setLoading(false);
+      setRefundBusy(false);
     }
   }
 
@@ -127,9 +138,18 @@ export function AdminOrderPage() {
     ? [order.orderStatus, ...knownStatuses]
     : knownStatuses;
 
+  if (!Number.isFinite(orderId)) {
+    return (
+      <section className="max-w-3xl">
+        <PageHeader title="Order" aside={<Link to="/admin/orders" className="text-sm font-semibold text-primary">All orders</Link>} />
+        <EmptyState title="Order not found" message="That order link is not valid." />
+      </section>
+    );
+  }
+
   return (
     <section className="max-w-3xl">
-      <PageHeader title={Number.isFinite(orderId) ? `Order #${orderId}` : 'Order'} aside={<Link to="/admin/orders" className="text-sm font-semibold text-primary">All orders</Link>} />
+      <PageHeader title={`Order #${orderId}`} aside={<Link to="/admin/orders" className="text-sm font-semibold text-primary">All orders</Link>} />
       {error ? <Alert tone="error">{error}</Alert> : null}
       {notice ? <div className="mb-4"><Alert tone="success">{notice}</Alert></div> : null}
       {order ? (
@@ -159,7 +179,7 @@ export function AdminOrderPage() {
         <SelectField label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
           {options.map((item) => <option key={item} value={item}>{item}</option>)}
         </SelectField>
-        <Button type="submit" loading={loading}>Update status</Button>
+        <Button type="submit" loading={statusBusy}>Update status</Button>
       </form>
 
       <section className="mt-6 rounded-2xl bg-white p-5 shadow-soft ring-1 ring-line/70">
@@ -180,7 +200,7 @@ export function AdminOrderPage() {
         <h2 className="text-lg font-bold">Confirm refund</h2>
         <TextField label="External refund reference" value={reference} onChange={(event) => setReference(event.target.value)} minLength={5} maxLength={300} />
         <TextField label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} />
-        <div><Button type="submit" variant="secondary" loading={loading}>Confirm refund</Button></div>
+        <div><Button type="submit" variant="secondary" loading={refundBusy}>Confirm refund</Button></div>
       </form>
     </section>
   );

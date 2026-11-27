@@ -1,49 +1,56 @@
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { EmptyState } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { CheckoutLayout, StoreLayout } from '@/layouts/StoreLayout';
-import { AboutPage } from '@/pages/AboutPage';
-import { AccountPage } from '@/pages/AccountPage';
-import { AddressesPage } from '@/pages/AddressesPage';
-import { AdminBrandsPage } from '@/pages/admin/AdminBrandsPage';
-import { AdminCategoriesPage } from '@/pages/admin/AdminCategoriesPage';
-import { AdminCouponsPage } from '@/pages/admin/AdminCouponsPage';
-import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
-import { AdminOrderPage } from '@/pages/admin/AdminOrderPage';
-import { AdminOrdersPage } from '@/pages/admin/AdminOrdersPage';
-import { AdminProductFormPage } from '@/pages/admin/AdminProductFormPage';
-import { AdminProductsPage } from '@/pages/admin/AdminProductsPage';
-import { AdminStockPage } from '@/pages/admin/AdminStockPage';
-import { AuthPage } from '@/pages/AuthPage';
-import { BrandsPage } from '@/pages/BrandsPage';
-import { CartPage } from '@/pages/CartPage';
-import { CheckoutPage } from '@/pages/CheckoutPage';
-import { ComparePage } from '@/pages/ComparePage';
-import { ContactPage } from '@/pages/ContactPage';
-import { FaqPage } from '@/pages/FaqPage';
-import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { HomePage } from '@/pages/HomePage';
-import { LegalPage } from '@/pages/LegalPage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { OrderDetailsPage } from '@/pages/OrderDetailsPage';
-import { OrdersPage } from '@/pages/OrdersPage';
-import { PasswordPage } from '@/pages/PasswordPage';
-import { PaymentPage } from '@/pages/PaymentPage';
-import { ProductDetailsPage } from '@/pages/ProductDetailsPage';
-import { ProductsPage } from '@/pages/ProductsPage';
-import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
-import { WishlistPage } from '@/pages/WishlistPage';
-import { useAuth } from '@/context/AuthContext';
-import { EmptyState } from '@/components/ui';
-import { isAdminRole } from '@/utils/parse';
 import { safeNext } from '@/utils/errors';
-import { Link } from 'react-router-dom';
+import { isAdminRole } from '@/utils/parse';
+
+const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const AccountPage = lazy(() => import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })));
+const AddressesPage = lazy(() => import('@/pages/AddressesPage').then((m) => ({ default: m.AddressesPage })));
+const AdminBrandsPage = lazy(() => import('@/pages/admin/AdminBrandsPage').then((m) => ({ default: m.AdminBrandsPage })));
+const AdminCategoriesPage = lazy(() => import('@/pages/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })));
+const AdminCouponsPage = lazy(() => import('@/pages/admin/AdminCouponsPage').then((m) => ({ default: m.AdminCouponsPage })));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminOrderPage = lazy(() => import('@/pages/admin/AdminOrderPage').then((m) => ({ default: m.AdminOrderPage })));
+const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })));
+const AdminProductFormPage = lazy(() => import('@/pages/admin/AdminProductFormPage').then((m) => ({ default: m.AdminProductFormPage })));
+const AdminProductsPage = lazy(() => import('@/pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })));
+const AdminStockPage = lazy(() => import('@/pages/admin/AdminStockPage').then((m) => ({ default: m.AdminStockPage })));
+const AuthPage = lazy(() => import('@/pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const BrandsPage = lazy(() => import('@/pages/BrandsPage').then((m) => ({ default: m.BrandsPage })));
+const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import('@/pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const ComparePage = lazy(() => import('@/pages/ComparePage').then((m) => ({ default: m.ComparePage })));
+const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const FaqPage = lazy(() => import('@/pages/FaqPage').then((m) => ({ default: m.FaqPage })));
+const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const LegalPage = lazy(() => import('@/pages/LegalPage').then((m) => ({ default: m.LegalPage })));
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const OrderDetailsPage = lazy(() => import('@/pages/OrderDetailsPage').then((m) => ({ default: m.OrderDetailsPage })));
+const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const PasswordPage = lazy(() => import('@/pages/PasswordPage').then((m) => ({ default: m.PasswordPage })));
+const PaymentPage = lazy(() => import('@/pages/PaymentPage').then((m) => ({ default: m.PaymentPage })));
+const ProductDetailsPage = lazy(() => import('@/pages/ProductDetailsPage').then((m) => ({ default: m.ProductDetailsPage })));
+const ProductsPage = lazy(() => import('@/pages/ProductsPage').then((m) => ({ default: m.ProductsPage })));
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const WishlistPage = lazy(() => import('@/pages/WishlistPage').then((m) => ({ default: m.WishlistPage })));
+
+function RouteFallback() {
+  return <p className="page-wrap py-12 text-sm text-secondary">Loading page…</p>;
+}
 
 function StoreShell() {
   const { pathname } = useLocation();
   const Layout = pathname.startsWith('/checkout') ? CheckoutLayout : StoreLayout;
   return (
     <Layout>
-      <Outlet />
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
     </Layout>
   );
 }
@@ -82,7 +89,9 @@ function RequireAdmin() {
   }
   return (
     <AdminLayout>
-      <Outlet />
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
     </AdminLayout>
   );
 }

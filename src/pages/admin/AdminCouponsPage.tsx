@@ -39,6 +39,7 @@ export function AdminCouponsPage() {
   const [pending, setPending] = useState<CouponRow | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
 
   async function load() {
@@ -47,9 +48,14 @@ export function AdminCouponsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    load().catch((err: unknown) => {
-      if (!cancelled) setError(explain(err));
-    });
+    setInitialLoading(true);
+    load()
+      .catch((err: unknown) => {
+        if (!cancelled) setError(explain(err));
+      })
+      .finally(() => {
+        if (!cancelled) setInitialLoading(false);
+      });
     return () => { cancelled = true; };
   }, []);
 
@@ -107,6 +113,7 @@ export function AdminCouponsPage() {
       setPending(null);
       await load();
     } catch (err) {
+      setPending(null);
       setError(explain(err));
     } finally {
       setLoading(false);
@@ -170,9 +177,10 @@ export function AdminCouponsPage() {
             ))}
           </tbody>
         </table>
-        {coupons.length === 0 ? <p className="p-4 text-sm text-secondary">No coupons were returned.</p> : null}
+        {initialLoading ? <p className="p-4 text-sm text-secondary">Loading coupons…</p> : null}
+        {!initialLoading && coupons.length === 0 ? <p className="p-4 text-sm text-secondary">No coupons were returned.</p> : null}
       </div>
-      <ConfirmDialog open={!!pending} title="Delete coupon?" message={pending ? `Delete ${pending.code}?` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => setPending(null)} />
+      <ConfirmDialog open={!!pending} title="Delete coupon?" message={pending ? `Delete ${pending.code}?` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => { if (!loading) setPending(null); }} />
     </section>
   );
 }

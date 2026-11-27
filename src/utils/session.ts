@@ -7,9 +7,13 @@ export function readSession(): SessionUser | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as SessionUser;
-    if (!parsed?.token) return null;
+    if (!parsed?.token || typeof parsed.token !== 'string' || !isTokenValid(parsed.token)) {
+      clearSession();
+      return null;
+    }
     return parsed;
   } catch {
+    clearSession();
     return null;
   }
 }
@@ -31,16 +35,31 @@ export function getToken(): string | null {
   return readSession()?.token ?? null;
 }
 
-export function decodeJwt(token: string): Record<string, unknown> {
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
-    const part = token.split('.')[1];
-    if (!part) return {};
-    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    const parts = token.trim().split('.');
+    if (parts.length !== 3 || !parts[0] || !parts[1]) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const json = atob(padded);
     const parsed = JSON.parse(json) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+export function isTokenValid(token: string): boolean {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return false;
+  if (payload.exp === undefined || payload.exp === null) return true;
+  const exp = typeof payload.exp === 'number' ? payload.exp : Number(payload.exp);
+  if (!Number.isFinite(exp)) return false;
+  return exp > Date.now() / 1000;
+}
+
+export function decodeJwt(token: string): Record<string, unknown> {
+  return decodeJwtPayload(token) ?? {};
 }
 
 function claim(payload: Record<string, unknown>, names: string[]): string {
@@ -86,6 +105,7 @@ export interface GuestCartItem {
   specs: string;
   unitPrice: number;
   image: string | null;
+  stock?: number | null;
 }
 
 export function readGuestCart(): GuestCartItem[] {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ProductImage } from '@/components/LaptopArt';
-import { Alert, Button, EmptyState, PageHeader, Price, QuantitySelector } from '@/components/ui';
+import { Alert, Badge, Button, EmptyState, PageHeader, Price, QuantitySelector } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
@@ -61,8 +61,11 @@ export function CartPage() {
                 <div className="min-w-0 flex-1">
                   <Link to={`/products/${line.productId}`} className="font-head text-lg font-bold hover:text-primary">{line.name}{line.model ? ` ${line.model}` : ''}</Link>
                   {line.specs ? <p className="mt-1 text-sm text-secondary">{line.specs}</p> : null}
+                  {typeof line.stock === 'number' && line.stock <= 0 ? (
+                    <div className="mt-2"><Badge tone="out">Out of stock</Badge></div>
+                  ) : null}
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <QuantitySelector value={line.quantity} max={line.stock && line.stock > 0 ? line.stock : 99} onChange={(quantity) => void change(line, quantity)} />
+                    <QuantitySelector value={line.quantity} max={typeof line.stock === 'number' ? Math.max(1, line.stock) : 99} onChange={(quantity) => void change(line, quantity)} />
                     <button type="button" className="text-sm font-semibold text-danger" onClick={() => void remove(line)}>Remove</button>
                   </div>
                 </div>

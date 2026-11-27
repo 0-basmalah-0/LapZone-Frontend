@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 const palettes = [
   ['#dbeafe', '#60a5fa', '#1d4ed8'],
   ['#dcfce7', '#4ade80', '#166534'],
@@ -20,6 +22,20 @@ export function LaptopArt({ seed = 1, className = '' }: { seed?: number; classNa
 }
 
 export function ProductImage({ src, alt, seed, className = '' }: { src?: string | null; alt: string; seed: number; className?: string }) {
-  if (!src) return <LaptopArt seed={seed} className={className} />;
-  return <img src={src} alt={alt} loading="lazy" className={`h-full w-full object-cover ${className}`} />;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) return <LaptopArt seed={seed} className={className} />;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`h-full w-full object-cover ${className}`}
+    />
+  );
 }

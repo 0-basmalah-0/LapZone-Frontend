@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, ConfirmDialog, PageHeader, SelectField, TextField } from '@/components/ui';
 import { useTitle } from '@/hooks/useTitle';
 import { createCategory, createSubcategory, deleteCategory, getAdminCategories, updateCategory } from '@/services/admin';
+import { invalidateCatalogMeta } from '@/services/catalog';
 import type { Category } from '@/types/models';
 import { explain } from '@/utils/errors';
 import { listFrom, parseCategory } from '@/utils/parse';
@@ -15,6 +16,7 @@ export function AdminCategoriesPage() {
   const [pending, setPending] = useState<Category | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
 
   async function load() {
@@ -25,9 +27,14 @@ export function AdminCategoriesPage() {
 
   useEffect(() => {
     let cancelled = false;
-    load().catch((err: unknown) => {
-      if (!cancelled) setError(explain(err));
-    });
+    setInitialLoading(true);
+    load()
+      .catch((err: unknown) => {
+        if (!cancelled) setError(explain(err));
+      })
+      .finally(() => {
+        if (!cancelled) setInitialLoading(false);
+      });
     return () => { cancelled = true; };
   }, []);
 
@@ -55,6 +62,7 @@ export function AdminCategoriesPage() {
       if (editingId) await updateCategory(editingId, categoryName, parent);
       else if (parent) await createSubcategory(parent, categoryName);
       else await createCategory(categoryName);
+      invalidateCatalogMeta();
       setName('');
       setParentId('');
       setEditingId(null);
@@ -73,6 +81,7 @@ export function AdminCategoriesPage() {
     setError('');
     try {
       await deleteCategory(pending.categoryId);
+      invalidateCatalogMeta();
       setPending(null);
       if (editingId === pending.categoryId) {
         setEditingId(null);
@@ -81,6 +90,7 @@ export function AdminCategoriesPage() {
       }
       await load();
     } catch (err) {
+      setPending(null);
       setError(explain(err));
     } finally {
       setLoading(false);
@@ -118,9 +128,10 @@ export function AdminCategoriesPage() {
             </span>
           </li>
         ))}
-        {categories.length === 0 ? <li className="px-4 py-6 text-sm text-secondary">No categories were returned.</li> : null}
+        {initialLoading ? <li className="px-4 py-6 text-sm text-secondary">Loading categories…</li> : null}
+        {!initialLoading && categories.length === 0 ? <li className="px-4 py-6 text-sm text-secondary">No categories were returned.</li> : null}
       </ul>
-      <ConfirmDialog open={!!pending} title="Delete category?" message={pending ? `Delete ${pending.categoryName}? The server may reject a category that still has products or subcategories.` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => setPending(null)} />
+      <ConfirmDialog open={!!pending} title="Delete category?" message={pending ? `Delete ${pending.categoryName}? The server may reject a category that still has products or subcategories.` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => { if (!loading) setPending(null); }} />
     </section>
   );
 }

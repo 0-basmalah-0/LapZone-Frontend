@@ -72,15 +72,20 @@ export async function getLegalDocument(slug: string): Promise<LegalDocument> {
 
 let metaCache: Promise<{ categories: Category[]; brands: Brand[] }> | null = null;
 
+export function invalidateCatalogMeta(): void {
+  metaCache = null;
+}
+
 export function loadCatalogMeta(force = false): Promise<{ categories: Category[]; brands: Brand[] }> {
   if (force) metaCache = null;
   if (!metaCache) {
-    metaCache = Promise.all([getCategories(), getBrands()])
+    const request = Promise.all([getCategories(), getBrands()])
       .then(([categories, brands]) => ({ categories, brands }))
       .catch((error) => {
-        metaCache = null;
+        if (metaCache === request) metaCache = null;
         throw error;
       });
+    metaCache = request;
   }
   return metaCache;
 }

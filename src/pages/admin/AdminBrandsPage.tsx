@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, ConfirmDialog, PageHeader, TextField } from '@/components/ui';
 import { useTitle } from '@/hooks/useTitle';
 import { createBrand, deleteBrand, getAdminBrands, updateBrand } from '@/services/admin';
+import { invalidateCatalogMeta } from '@/services/catalog';
 import type { Brand } from '@/types/models';
 import { explain } from '@/utils/errors';
 import { listFrom, parseBrand } from '@/utils/parse';
@@ -14,6 +15,7 @@ export function AdminBrandsPage() {
   const [pending, setPending] = useState<Brand | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
 
   async function load() {
@@ -24,9 +26,14 @@ export function AdminBrandsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    load().catch((err: unknown) => {
-      if (!cancelled) setError(explain(err));
-    });
+    setInitialLoading(true);
+    load()
+      .catch((err: unknown) => {
+        if (!cancelled) setError(explain(err));
+      })
+      .finally(() => {
+        if (!cancelled) setInitialLoading(false);
+      });
     return () => { cancelled = true; };
   }, []);
 
@@ -43,6 +50,7 @@ export function AdminBrandsPage() {
     try {
       if (editingId) await updateBrand(editingId, brandName);
       else await createBrand(brandName);
+      invalidateCatalogMeta();
       setName('');
       setEditingId(null);
       setNotice(editingId ? 'Brand updated.' : 'Brand created.');
@@ -60,6 +68,7 @@ export function AdminBrandsPage() {
     setError('');
     try {
       await deleteBrand(pending.brandId);
+      invalidateCatalogMeta();
       setPending(null);
       if (editingId === pending.brandId) {
         setEditingId(null);
@@ -67,6 +76,7 @@ export function AdminBrandsPage() {
       }
       await load();
     } catch (err) {
+      setPending(null);
       setError(explain(err));
     } finally {
       setLoading(false);
@@ -95,9 +105,10 @@ export function AdminBrandsPage() {
             </span>
           </li>
         ))}
-        {brands.length === 0 ? <li className="px-4 py-6 text-sm text-secondary">No brands were returned.</li> : null}
+        {initialLoading ? <li className="px-4 py-6 text-sm text-secondary">Loading brands…</li> : null}
+        {!initialLoading && brands.length === 0 ? <li className="px-4 py-6 text-sm text-secondary">No brands were returned.</li> : null}
       </ul>
-      <ConfirmDialog open={!!pending} title="Delete brand?" message={pending ? `Delete ${pending.brandName}? The server may reject a brand that still has products.` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => setPending(null)} />
+      <ConfirmDialog open={!!pending} title="Delete brand?" message={pending ? `Delete ${pending.brandName}? The server may reject a brand that still has products.` : ''} confirmLabel="Delete" danger loading={loading} onConfirm={() => void remove()} onClose={() => { if (!loading) setPending(null); }} />
     </section>
   );
 }

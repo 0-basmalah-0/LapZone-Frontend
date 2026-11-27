@@ -15,12 +15,16 @@ export function AccountPage() {
   const [address, setAddress] = useState('');
   const [role, setRole] = useState('');
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [saved, setSaved] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setInitialLoading(true);
+    setLoadError('');
     getProfile().then((profile) => {
       if (cancelled) return;
       setFullName(profile.fullName);
@@ -29,7 +33,9 @@ export function AccountPage() {
       setAddress(profile.address ?? '');
       setRole(profile.role ?? '');
     }).catch((err: unknown) => {
-      if (!cancelled) setError(explain(err));
+      if (!cancelled) setLoadError(explain(err));
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, []);
@@ -60,15 +66,21 @@ export function AccountPage() {
     <section className="page-wrap max-w-2xl py-8">
       <AccountNav />
       <PageHeader title="Profile" subtitle={role ? `Role: ${role}` : 'Update the name, phone and address stored on your account.'} />
-      <form className="space-y-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-line/70" onSubmit={(event) => void submit(event)}>
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        {saved ? <Alert tone="success">Profile saved.</Alert> : null}
-        <TextField label="Full name" value={fullName} onChange={(event) => setFullName(event.target.value)} error={fields.fullname} required />
-        <TextField label="Email" value={email} disabled hint="Email is managed by the account and is not part of the profile update." />
-        <TextField label="Phone" value={phone} onChange={(event) => setPhone(event.target.value)} error={fields.phone} />
-        <TextField label="Address" value={address} onChange={(event) => setAddress(event.target.value)} error={fields.address} hint="This is the profile address. Delivery addresses are saved on the next page." />
-        <Button type="submit" loading={loading}>Save profile</Button>
-      </form>
+      {initialLoading ? (
+        <p className="text-sm text-secondary">Loading profile…</p>
+      ) : loadError ? (
+        <Alert tone="error">{loadError}</Alert>
+      ) : (
+        <form className="space-y-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-line/70" onSubmit={(event) => void submit(event)}>
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          {saved ? <Alert tone="success">Profile saved.</Alert> : null}
+          <TextField label="Full name" value={fullName} onChange={(event) => setFullName(event.target.value)} error={fields.fullname} required />
+          <TextField label="Email" value={email} disabled hint="Email is managed by the account and is not part of the profile update." />
+          <TextField label="Phone" value={phone} onChange={(event) => setPhone(event.target.value)} error={fields.phone} />
+          <TextField label="Address" value={address} onChange={(event) => setAddress(event.target.value)} error={fields.address} hint="This is the profile address. Delivery addresses are saved on the next page." />
+          <Button type="submit" loading={loading}>Save profile</Button>
+        </form>
+      )}
     </section>
   );
 }

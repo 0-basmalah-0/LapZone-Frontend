@@ -53,7 +53,7 @@ export function HomePage() {
         <div className="grid items-center gap-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1B3F] to-[#1D4ED8] px-6 py-10 text-white md:grid-cols-[1.2fr_.8fr] md:px-12">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">Laptops for students, professionals and gamers</p>
-            <h1 className="mt-3 max-w-xl font-head text-4xl font-extrabold leading-tight sm:text-5xl">Find the right laptop.</h1>
+            <h1 className="mt-3 max-w-xl font-head text-4xl font-extrabold leading-tight text-white sm:text-5xl">Find the right laptop.</h1>
             <p className="mt-4 max-w-lg text-white/80">Compare live specs and prices from the LapZone catalog, then pay on delivery or with the mock online payment.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/products" className="rounded-xl bg-accent px-5 py-3 text-sm font-bold text-navy">Shop laptops</Link>

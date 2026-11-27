@@ -19,18 +19,30 @@ export function PaymentPage() {
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   useTitle('Mock payment');
 
   useEffect(() => {
-    if (!Number.isFinite(orderId)) return;
+    if (!Number.isFinite(orderId)) {
+      setInitialLoading(false);
+      return;
+    }
     let cancelled = false;
+    setInitialLoading(true);
+    setLoadError('');
+    setError('');
+    setOrder(null);
+    setPayment(null);
     Promise.all([getOrder(orderId), getPayment(orderId).catch(() => null)]).then(([nextOrder, nextPayment]) => {
       if (cancelled) return;
       setOrder(nextOrder);
       setPayment(nextPayment ?? nextOrder.payment);
     }).catch((err: unknown) => {
-      if (!cancelled) setError(explain(err));
+      if (!cancelled) setLoadError(explain(err));
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, [orderId]);
@@ -64,14 +76,21 @@ export function PaymentPage() {
   return (
     <section className="page-wrap max-w-xl py-8">
       <PageHeader title="Mock payment" subtitle={`Order #${orderId}${order ? ` · ${formatMoney(order.totalAmount)}` : ''}`} />
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {paid ? (
+      {initialLoading ? (
+        <p className="mt-4 text-sm text-secondary">Loading payment details…</p>
+      ) : loadError ? (
+        <div className="mt-4 space-y-3">
+          <Alert tone="error">{loadError}</Alert>
+          <Link to="/orders" className="inline-block text-sm font-semibold text-primary">Back to orders</Link>
+        </div>
+      ) : paid ? (
         <div className="mt-4 space-y-3">
           <Alert tone="success">This order is already marked paid.</Alert>
           <Link to={`/orders/${orderId}`} className="font-semibold text-primary">View order</Link>
         </div>
       ) : (
         <div className="mt-4 space-y-4 rounded-3xl bg-white p-6 shadow-card ring-1 ring-line/70">
+          {error ? <Alert tone="error">{error}</Alert> : null}
           <Alert tone="info">Card fields are checked in the browser only. The server receives the order id, a mock transaction id, and a status of Paid or Failed.</Alert>
           {method && method !== 'MockOnline' ? <Alert tone="warning">This order uses {method}. You can still send a mock confirmation if the payment is open.</Alert> : null}
           <TextField label="Name on card" value={holder} onChange={(event) => setHolder(event.target.value)} autoComplete="cc-name" />

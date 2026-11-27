@@ -10,6 +10,6 @@ export function formErrors(error: unknown): Record<string, string> {
 }
 
 export function safeNext(value: string | null, fallback = '/'): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('://')) return fallback;
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\') || value.includes('://')) return fallback;
   return value;
 }

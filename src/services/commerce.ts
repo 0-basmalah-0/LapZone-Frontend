@@ -8,7 +8,8 @@ import {
   parsePayment,
   parseProfile,
 } from '@/utils/parse';
-import { api } from './http';
+import { getToken } from '@/utils/session';
+import { API_BASE_URL, api } from './http';
 
 export async function login(email: string, password: string): Promise<unknown> {
   return api('/api/Auth/login', { method: 'POST', body: { email, password } });
@@ -166,8 +167,8 @@ export async function getInvoiceDetails(id: number): Promise<unknown> {
 }
 
 export async function downloadInvoicePdf(id: number): Promise<Blob> {
-  const token = (await import('@/utils/session')).getToken();
-  const response = await fetch(`${(await import('./http')).API_BASE_URL}/api/orders/${id}/invoice/pdf`, {
+  const token = getToken();
+  const response = await fetch(`${API_BASE_URL}/api/orders/${id}/invoice/pdf`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!response.ok) {

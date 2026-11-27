@@ -1,7 +1,7 @@
 import { errorMessage } from '@/utils/parse';
 import { getToken } from '@/utils/session';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://lapzone-api.runasp.net').replace(/\/$/, '');
+export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || 'https://lapzone-api.runasp.net').replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;
@@ -71,7 +71,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     }
   }
 
-  if (response.status === 401 && options.auth && token) {
+  if (response.status === 401 && options.auth) {
     onUnauthorized?.();
   }
 

@@ -40,15 +40,27 @@ export function ProductDetailsPage() {
   useTitle(product?.productName ?? 'Product');
 
   useEffect(() => {
-    if (!Number.isFinite(productId)) return;
+    if (!Number.isFinite(productId)) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
+    setError(null);
+    setProduct(null);
+    setReviews(null);
+    setRelated([]);
+    setImageIndex(0);
+    setVariantId(null);
+    setQty(1);
+    setReviewError('');
+
     Promise.all([
       getProduct(productId),
       getProductImages(productId).catch(() => []),
       getReviews(productId).catch(() => ({ averageRating: 0, totalReviews: 0, reviews: [] })),
-      loadCatalogMeta(),
-    ]).then(async ([detail, images, reviewPage, meta]) => {
+      loadCatalogMeta().catch(() => ({ brands: [], categories: [] })),
+    ]).then(([detail, images, reviewPage, meta]) => {
       if (cancelled) return;
       const merged = images.length ? { ...detail, images: detail.images.length ? detail.images : images, mainImage: detail.mainImage ?? images[0]?.imageUrl ?? null } : detail;
       setProduct(merged);
@@ -56,11 +68,17 @@ export function ProductDetailsPage() {
       setBrands(meta.brands);
       setCategories(meta.categories);
       setVariantId(merged.variants[0]?.productVariantID ?? null);
-      setImageIndex(0);
-      setQty(1);
-      const relatedPage = await getProducts({ categoryId: merged.categoryId, page: 1, pageSize: 8 });
-      if (!cancelled) setRelated(relatedPage.products.filter((item) => item.productId !== productId).slice(0, 4));
       setError(null);
+
+      void getProducts({ categoryId: merged.categoryId, page: 1, pageSize: 8 })
+        .then((relatedPage) => {
+          if (!cancelled) {
+            setRelated(relatedPage.products.filter((item) => item.productId !== productId).slice(0, 4));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setRelated([]);
+        });
     }).catch((err: unknown) => {
       if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load this laptop.');
     }).finally(() => {
@@ -82,6 +100,8 @@ export function ProductDetailsPage() {
   const brand = brands.find((item) => item.brandId === product?.brandId);
   const category = categories.find((item) => item.categoryId === product?.categoryId);
 
+  const compared = product ? saved.compare.includes(product.productId) : false;
+
   async function add(goCheckout = false) {
     if (!product) return;
     try {
@@ -94,11 +114,25 @@ export function ProductDetailsPage() {
         specs: [specLine(product), variant?.color, variant?.size].filter(Boolean).join(' · '),
         unitPrice: price,
         image: product.mainImage,
+        stock,
       });
       toast.push('Added to cart.', 'success');
       if (goCheckout) navigate('/checkout');
     } catch (err) {
       toast.push(err instanceof Error ? err.message : 'Could not add to cart.', 'error');
+    }
+  }
+
+  function toggleCompare() {
+    if (!product) return;
+    const wasCompared = saved.compare.includes(product.productId);
+    const added = saved.toggleCompare(product.productId);
+    if (wasCompared) {
+      toast.push(`${product.productName} removed from compare.`, 'info');
+    } else if (added) {
+      toast.push(`${product.productName} added to compare.`, 'success');
+    } else {
+      toast.push('Compare holds up to 3 laptops. Remove one first.', 'info');
     }
   }
 
@@ -193,10 +227,12 @@ export function ProductDetailsPage() {
                 <Button type="button" variant="secondary" className="flex-1" disabled={stock <= 0} onClick={() => void add(true)}>Buy now</Button>
               </div>
               <div className="mt-3 flex gap-4 text-sm font-semibold">
-                <button type="button" className="text-primary" onClick={() => saved.toggleWishlist(product.productId)}>
+                <button type="button" className="text-primary" aria-pressed={saved.wishlist.includes(product.productId)} onClick={() => saved.toggleWishlist(product.productId)}>
                   {saved.wishlist.includes(product.productId) ? 'Saved' : 'Save for later'}
                 </button>
-                <button type="button" className="text-primary" onClick={() => saved.toggleCompare(product.productId)}>Add to compare</button>
+                <button type="button" className="text-primary" aria-pressed={compared} onClick={toggleCompare}>
+                  {compared ? 'In compare' : 'Add to compare'}
+                </button>
               </div>
               <ul className="mt-6 space-y-2 text-sm text-secondary">
                 <li>Delivery cost and tax are confirmed when the order is placed.</li>

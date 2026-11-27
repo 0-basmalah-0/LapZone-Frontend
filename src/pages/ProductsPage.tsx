@@ -20,7 +20,7 @@ function readFilters(params: URLSearchParams, deals: boolean): FilterState {
     minRating: params.get('minRating') ?? '',
     ram: params.get('ram') ?? '',
     gpu: params.get('gpu') === 'true',
-    sort: deals ? 'priceAsc' : (params.get('sort') ?? 'newest'),
+    sort: params.get('sort') ?? (deals ? 'priceAsc' : 'newest'),
   };
 }
 
@@ -46,6 +46,15 @@ export function ProductsPage() {
   useTitle(deals ? 'Deals' : searchParam ? `Search: ${searchParam}` : 'Laptops');
 
   useEffect(() => { setDraft(searchParam); }, [searchParam]);
+
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawer(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawer]);
 
   useEffect(() => {
     if (debounced === searchParam) return;
@@ -109,11 +118,11 @@ export function ProductsPage() {
   }, [products, filters.minRating, filters.ram, filters.gpu, clientFilter, page, total, totalPages]);
 
   function update(patch: Partial<FilterState>) {
-    if (deals && patch.sort) return;
     setParams((current) => {
       const next = new URLSearchParams(current);
       const merged = { ...filters, ...patch };
       const write = (key: string, value: string) => { if (value) next.set(key, value); else next.delete(key); };
+      const defaultSort = deals ? 'priceAsc' : 'newest';
       write('categoryId', merged.categoryId);
       write('brandId', merged.brandId);
       write('minPrice', merged.minPrice);
@@ -122,7 +131,7 @@ export function ProductsPage() {
       write('ram', merged.ram);
       if (merged.inStock) next.set('inStock', 'true'); else next.delete('inStock');
       if (merged.gpu) next.set('gpu', 'true'); else next.delete('gpu');
-      if (!deals) write('sort', merged.sort === 'newest' ? '' : merged.sort);
+      write('sort', merged.sort === defaultSort ? '' : merged.sort);
       next.delete('page');
       return next;
     });

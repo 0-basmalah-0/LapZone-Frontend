@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { readIdList, writeIdList } from '@/utils/session';
 
 interface SavedContextValue {
@@ -14,6 +14,8 @@ const SavedContext = createContext<SavedContextValue | null>(null);
 export function SavedProvider({ children }: { children: React.ReactNode }) {
   const [wishlist, setWishlist] = useState<number[]>(() => readIdList('wishlist'));
   const [compare, setCompare] = useState<number[]>(() => readIdList('compare'));
+  const compareRef = useRef<number[]>(compare);
+  compareRef.current = compare;
 
   const toggleWishlist = useCallback((id: number) => {
     setWishlist((current) => {
@@ -23,24 +25,27 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const toggleCompare = useCallback((id: number) => {
-    let added = false;
-    setCompare((current) => {
-      if (current.includes(id)) {
-        const next = current.filter((item) => item !== id);
-        writeIdList('compare', next);
-        return next;
-      }
-      if (current.length >= 3) return current;
-      added = true;
-      const next = [...current, id];
+  const toggleCompare = useCallback((id: number): boolean => {
+    const current = compareRef.current;
+    if (current.includes(id)) {
+      const next = current.filter((item) => item !== id);
+      compareRef.current = next;
       writeIdList('compare', next);
-      return next;
-    });
-    return added || compare.includes(id);
-  }, [compare]);
+      setCompare(next);
+      return false;
+    }
+    if (current.length >= 3) {
+      return false;
+    }
+    const next = [...current, id];
+    compareRef.current = next;
+    writeIdList('compare', next);
+    setCompare(next);
+    return true;
+  }, []);
 
   const clearCompare = useCallback(() => {
+    compareRef.current = [];
     writeIdList('compare', []);
     setCompare([]);
   }, []);

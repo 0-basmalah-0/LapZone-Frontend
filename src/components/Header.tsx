@@ -38,13 +38,16 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !laptopsOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        setLaptopsOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, laptopsOpen]);
 
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
@@ -84,7 +87,21 @@ export function Header() {
           </form>
           <nav className="ml-auto flex items-center gap-1 sm:gap-3" aria-label="Account">
             {user ? (
-              <Link to="/account" className="hidden items-center gap-1 text-sm font-semibold sm:inline-flex">{firstName}</Link>
+              <>
+                <Link to="/account" className="hidden items-center gap-1 text-sm font-semibold hover:text-primary sm:inline-flex">{firstName}</Link>
+                {isAdminRole(user.role) ? (
+                  <Link to="/admin" className="hidden rounded-full bg-primary-tint px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white sm:inline-flex">
+                    Admin
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="hidden items-center rounded-full px-2.5 py-1.5 text-xs font-semibold text-secondary hover:bg-canvas hover:text-ink sm:inline-flex"
+                >
+                  Sign out
+                </button>
+              </>
             ) : (
               <Link to="/login" className="hidden items-center gap-1 text-sm font-semibold sm:inline-flex">Sign in</Link>
             )}

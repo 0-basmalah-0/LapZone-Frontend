@@ -16,6 +16,8 @@ export function LegalPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setDoc(null);
+    setError('');
     getLegalDocument(slug).then((next) => {
       if (!cancelled) {
         setDoc(next);

@@ -90,9 +90,14 @@ export function CheckoutPage() {
     }
   }
 
-  if (!ready) return <p className="text-sm text-secondary">Loading checkout…</p>;
+  if (!ready || (cart.loading && cart.lines.length === 0)) return <p className="text-sm text-secondary">Loading checkout…</p>;
   if (cart.lines.length === 0) {
-    return <EmptyState title="Nothing to check out" message="Add a laptop to the cart first." action={<Link to="/products" className="font-semibold text-primary">Shop laptops</Link>} />;
+    return (
+      <div className="space-y-4">
+        {cart.error ? <Alert tone="error">{cart.error}</Alert> : null}
+        <EmptyState title="Nothing to check out" message="Add a laptop to the cart first." action={<Link to="/products" className="font-semibold text-primary">Shop laptops</Link>} />
+      </div>
+    );
   }
 
   return (
@@ -100,6 +105,7 @@ export function CheckoutPage() {
       <PageHeader title="Checkout" subtitle="Shipping, tax and the coupon are confirmed by the server." />
       <form className="grid gap-6 lg:grid-cols-[1fr_20rem]" onSubmit={(event) => void place(event)}>
         <div className="space-y-4">
+          {cart.error ? <Alert tone="error">{cart.error}</Alert> : null}
           {error ? <Alert tone="error">{error}</Alert> : null}
           <section className="rounded-2xl bg-white p-5 shadow-soft ring-1 ring-line/70">
             <h2 className="text-lg font-bold">Delivery address</h2>

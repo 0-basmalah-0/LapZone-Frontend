@@ -1,11 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/context/ToastContext';
+import { loadCatalogMeta } from '@/services/catalog';
+import type { Category } from '@/types/models';
 import { Logo } from './Header';
 
 export function Footer() {
   const toast = useToast();
   const [email, setEmail] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadCatalogMeta()
+      .then((meta) => {
+        if (!cancelled) setCategories(meta.categories);
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCategories(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   function subscribe(event: React.FormEvent) {
     event.preventDefault();
@@ -16,6 +35,24 @@ export function Footer() {
     setEmail('');
     toast.push('There is no newsletter endpoint, so this address was not sent to the server.', 'info');
   }
+
+  const dynamicCategoryLinks: [string, string][] = categories.map((category) => [
+    `/products?categoryId=${category.categoryId}`,
+    category.categoryName,
+  ]);
+
+  const shopLinks: [string, string][] = dynamicCategoryLinks.length > 0
+    ? [
+      ...dynamicCategoryLinks,
+      ['/deals', 'Deals'],
+      ['/compare', 'Compare laptops'],
+    ]
+    : [
+      ['/products', 'All laptops'],
+      ['/brands', 'Brands'],
+      ['/deals', 'Deals'],
+      ['/compare', 'Compare laptops'],
+    ];
 
   return (
     <footer className="mt-16 bg-navy text-sm text-white">
@@ -29,14 +66,11 @@ export function Footer() {
             <button type="submit" className="h-11 rounded-xl bg-accent px-4 font-semibold text-navy">Subscribe</button>
           </form>
         </div>
-        <FooterColumn title="Shop" links={[
-          ['/products?categoryId=3', 'Student'],
-          ['/products?categoryId=2', 'Business'],
-          ['/products?categoryId=1', 'Gaming'],
-          ['/products?categoryId=4', 'Professional'],
-          ['/deals', 'Deals'],
-          ['/compare', 'Compare laptops'],
-        ]} />
+        <FooterColumn
+          title="Shop"
+          links={shopLinks}
+          note={loadingCategories ? 'Loading categories…' : undefined}
+        />
         <FooterColumn title="Customer care" links={[
           ['/faq', 'Help center'],
           ['/faq#delivery', 'Shipping and delivery'],
@@ -62,11 +96,12 @@ export function Footer() {
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: [string, string][] }) {
+function FooterColumn({ title, links, note }: { title: string; links: [string, string][]; note?: string }) {
   return (
     <div>
       <h2 className="text-xs font-bold uppercase tracking-wider text-white/60">{title}</h2>
       <ul className="mt-3 space-y-2">
+        {note ? <li className="text-xs text-white/60">{note}</li> : null}
         {links.map(([to, label]) => (
           <li key={to + label}><Link className="text-white/85 hover:text-accent" to={to}>{label}</Link></li>
         ))}

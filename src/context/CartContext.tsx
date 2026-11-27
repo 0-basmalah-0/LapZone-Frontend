@@ -13,6 +13,7 @@ interface AddInput {
   specs: string;
   unitPrice: number;
   image: string | null;
+  stock?: number | null;
 }
 
 interface CartContextValue {
@@ -29,6 +30,8 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+let activeGuestSync: Promise<void> | null = null;
+
 function guestToLines(items: GuestCartItem[]): CartLine[] {
   return items.map((item) => ({
     key: `local-${item.productId}-${item.productVariantId ?? 0}`,
@@ -41,7 +44,7 @@ function guestToLines(items: GuestCartItem[]): CartLine[] {
     specs: item.specs,
     unitPrice: item.unitPrice,
     image: item.image,
-    stock: null,
+    stock: item.stock ?? null,
     local: true,
   }));
 }
@@ -74,22 +77,60 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async function sync() {
       if (!user) {
         setLines(guestToLines(readGuestCart()));
+        setError(null);
+        setLoading(false);
         return;
       }
-      const guest = readGuestCart();
+
       setLoading(true);
-      try {
-        for (const item of guest) {
-          await addCartItem(item.productId, item.quantity, item.productVariantId);
+      setError(null);
+
+      if (activeGuestSync) {
+        await activeGuestSync.catch(() => undefined);
+      }
+      if (cancelled) return;
+
+      const guest = readGuestCart();
+      const failed: GuestCartItem[] = [];
+      const syncErrors: string[] = [];
+
+      const runSync = async () => {
+        for (let index = 0; index < guest.length; index += 1) {
+          if (cancelled) {
+            failed.push(...guest.slice(index));
+            break;
+          }
+          const item = guest[index];
+          try {
+            await addCartItem(item.productId, item.quantity, item.productVariantId);
+            writeGuestCart([...failed, ...guest.slice(index + 1)]);
+          } catch (err) {
+            failed.push(item);
+            syncErrors.push(`${item.name}: ${err instanceof Error ? err.message : 'Could not sync item.'}`);
+          }
         }
-        if (guest.length) writeGuestCart([]);
+      };
+
+      const syncPromise = guest.length > 0 ? runSync() : Promise.resolve();
+      activeGuestSync = syncPromise;
+      try {
+        await syncPromise;
+      } finally {
+        if (activeGuestSync === syncPromise) activeGuestSync = null;
+      }
+
+      if (cancelled) return;
+
+      try {
         const next = await getCart();
         if (!cancelled) {
           setLines(next);
-          setError(null);
+          setError(syncErrors.length ? syncErrors.join(' ') : null);
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not sync the cart.');
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Could not sync the cart.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -103,18 +144,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback(async (input: AddInput) => {
     if (!user) {
       const current = readGuestCart();
-      const index = current.findIndex((item) => item.productId === input.productId && item.productVariantId === (input.productVariantId ?? null));
-      if (index >= 0) current[index].quantity += input.quantity;
-      else {
+      const variantId = input.productVariantId ?? null;
+      const index = current.findIndex((item) => item.productId === input.productId && item.productVariantId === variantId);
+      const stockLimit = typeof input.stock === 'number' ? input.stock : (index >= 0 ? (current[index].stock ?? null) : null);
+
+      if (stockLimit !== null && stockLimit <= 0) {
+        throw new Error('This laptop is out of stock.');
+      }
+
+      if (index >= 0) {
+        const currentQty = current[index].quantity;
+        if (stockLimit !== null && currentQty >= stockLimit) {
+          throw new Error(`Only ${stockLimit} available in stock.`);
+        }
+        const desired = currentQty + input.quantity;
+        current[index] = {
+          ...current[index],
+          quantity: stockLimit !== null ? Math.min(desired, stockLimit) : desired,
+          stock: stockLimit,
+        };
+      } else {
+        const nextQty = Math.max(1, stockLimit !== null ? Math.min(input.quantity, stockLimit) : input.quantity);
         current.push({
           productId: input.productId,
-          productVariantId: input.productVariantId ?? null,
-          quantity: input.quantity,
+          productVariantId: variantId,
+          quantity: nextQty,
           name: input.name,
           model: input.model,
           specs: input.specs,
           unitPrice: input.unitPrice,
           image: input.image,
+          stock: stockLimit,
         });
       }
       writeGuestCart(current);
@@ -128,11 +188,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const setQuantity = useCallback(async (line: CartLine, quantity: number) => {
     const nextQuantity = Math.max(1, quantity);
     if (line.local || !user || !line.cartItemId) {
-      const current = readGuestCart().map((item) => (
-        item.productId === line.productId && item.productVariantId === line.productVariantId
-          ? { ...item, quantity: nextQuantity }
-          : item
-      ));
+      const current = readGuestCart().map((item) => {
+        if (item.productId !== line.productId || item.productVariantId !== line.productVariantId) return item;
+        const stockLimit = item.stock ?? line.stock;
+        const clamped = typeof stockLimit === 'number' && stockLimit > 0 ? Math.min(nextQuantity, stockLimit) : nextQuantity;
+        return { ...item, quantity: clamped };
+      });
       writeGuestCart(current);
       setLines(guestToLines(current));
       return;

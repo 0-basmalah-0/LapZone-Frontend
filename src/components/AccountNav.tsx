@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 
 const links = [
   ['/account', 'Profile'],
@@ -11,7 +11,16 @@ export function AccountNav() {
   return (
     <nav className="mb-6 flex gap-2 overflow-x-auto" aria-label="Account">
       {links.map(([to, label]) => (
-        <Link key={to} to={to} className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line hover:bg-primary-tint">{label}</Link>
+        <NavLink
+          key={to}
+          to={to}
+          end={to === '/account'}
+          className={({ isActive }) => `whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ring-1 ${
+            isActive ? 'bg-primary text-white ring-primary' : 'bg-white text-ink ring-line hover:bg-primary-tint'
+          }`}
+        >
+          {label}
+        </NavLink>
       ))}
     </nav>
   );

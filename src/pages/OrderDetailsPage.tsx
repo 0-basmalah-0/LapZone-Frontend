@@ -30,9 +30,16 @@ export function OrderDetailsPage({ confirmation = false }: { confirmation?: bool
   useTitle(confirmation ? 'Order confirmation' : `Order ${Number.isFinite(orderId) ? orderId : ''}`);
 
   useEffect(() => {
-    if (!Number.isFinite(orderId)) return;
+    if (!Number.isFinite(orderId)) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
+    setOrder(null);
+    setPayment(null);
+    setInvoice(null);
+    setError('');
     Promise.all([
       getOrder(orderId),
       getPayment(orderId).catch(() => null),
@@ -106,7 +113,7 @@ export function OrderDetailsPage({ confirmation = false }: { confirmation?: bool
                   <span>
                     <span className="font-semibold">{item.productName}</span>
                     {item.variantLabel ? <span className="block text-muted">{item.variantLabel}</span> : null}
-                    <span className="text-secondary">Qty {item.quantity}</span>
+                    <span className="block text-secondary">Qty {item.quantity}</span>
                   </span>
                   <Price value={item.unitPrice * item.quantity} className="text-sm" />
                 </li>
