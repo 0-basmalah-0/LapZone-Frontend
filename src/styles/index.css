@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-tint: #eaf0ff;
+  --navy: #0b1b3f;
+  --accent: #ffb224;
+  --accent-text: #8a4b08;
+  --accent-tint: #fff4db;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --text: #0b1b3f;
+  --text-2: #475467;
+  --muted: #5b6678;
+  --border: #d6dce8;
+  --success: #05603a;
+  --success-tint: #e7f6ec;
+  --warning: #8a4b08;
+  --warning-tint: #fff4db;
+  --error: #b42318;
+  --error-tint: #feecea;
+  --font-head: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --shadow-sm: 0 1px 2px rgba(11, 27, 63, 0.06), 0 1px 3px rgba(11, 27, 63, 0.08);
+  --shadow-md: 0 4px 12px rgba(11, 27, 63, 0.08), 0 2px 4px rgba(11, 27, 63, 0.06);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply m-0 bg-canvas font-body text-ink antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-head tracking-tight text-ink;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  img {
+    max-width: 100%;
+  }
+}
+
+@layer components {
+  .page-wrap {
+    @apply mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
